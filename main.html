@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Journey Board — Replica</title>
+  <style>
+    :root{
+      --sidebar-w: 260px;
+      --sidebar-collapsed-w: 60px;
+      --header-blue: #063bff;
+      --muted: #6b7280;
+      --card-shadow: 0 6px 18px rgba(13, 27, 48, 0.06);
+      --card-border: #e6e6e6;
+    }
+    *{box-sizing:border-box;font-family:Inter, "Segoe UI", Arial, sans-serif}
+    html,body{height:100%;margin:0;background:#f5f7fb;color:#111}
+
+    .top-blue {
+      background: var(--header-blue);
+      color: #fff;
+      text-align:center;
+      font-weight:700;
+      padding:8px 12px;
+      font-size:13px;
+      position:fixed;
+      top:0; left:0; right:0;
+      z-index:40;
+    }
+
+    .main-header{
+      display:flex;
+      align-items:center;
+      gap:20px;
+      padding:12px 20px;
+      background:#fff;
+      border-bottom:1px solid #eee;
+      position:fixed;
+      left:0; right:0; top:36px;
+      z-index:30;
+    }
+
+    .logo {
+      display:flex;
+      align-items:center;
+      gap:12px;
+      font-weight:700;
+      color:#0b4aa9;
+      font-size:16px;
+    }
+    .logo .mark{
+      width:36px;height:36px;border-radius:8px;background:linear-gradient(135deg,#0b68ff,#0066ff);
+      display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;
+      box-shadow:0 2px 6px rgba(6,59,255,0.15);
+    }
+
+    .search-wrap{
+      margin-left:12px;
+      display:flex;align-items:center;gap:8px;
+      flex:1;
+      max-width:720px;
+    }
+    .search {
+      display:flex;align-items:center;
+      background:#f3f6ff;border-radius:24px;padding:8px 12px;border:1px solid #e6eefc;
+      width:100%;
+    }
+    .search input{
+      border:0;background:transparent;outline:0;font-size:14px;color:#111;width:100%;
+    }
+    .header-icons{
+      display:flex;align-items:center;gap:12px;margin-left:auto;
+    }
+    .icon-dot{
+      width:18px;height:18px;border-radius:50%;background:#eaeefc;border:1px solid #d6e2ff;
+    }
+    .btn-small {
+      background:#0b4aa9;color:#fff;border-radius:6px;padding:6px 10px;font-size:13px;
+    }
+
+    .wrap{
+      display:flex;
+      gap:20px;
+      padding:24px;
+      padding-top:120px;
+      transition:padding-left .3s;
+    }
+
+    .sidebar {
+      position:fixed;
+      top:84px;
+      left:0;
+      bottom:20px;
+      width:var(--sidebar-w);
+      background:#ffffff;
+      border-right:1px solid #e8e8e8;
+      padding:14px;
+      box-shadow:var(--card-shadow);
+      transition:width .28s, transform .28s;
+      overflow:hidden;
+      z-index:35;
+      display:flex;
+      flex-direction:column;
+      gap:10px;
+    }
+    .sidebar.collapsed{
+      width:var(--sidebar-collapsed-w);
+    }
+
+    .sidebar .mini {
+      width:36px;height:36px;border-radius:50%;
+      background:#f3f6ff;border:1px solid #d6e2ff;color:#0b4aa9;
+      display:flex;align-items:center;justify-content:center;font-weight:700;margin-bottom:6px;
+    }
+
+    .sidebar .title {
+      font-weight:700;color:#0b3f91;font-size:14px;margin-bottom:8px;
+    }
+    .sidebar.collapsed .title,
+    .sidebar.collapsed .search-inline,
+    .sidebar.collapsed ul li span { opacity:0; transform: translateX(-6px); pointer-events:none; transition:opacity .18s, transform .18s; }
+
+    .sidebar ul { list-style:none;padding:0;margin:6px 0 0 0; }
+    .sidebar ul li { padding:8px 8px;border-radius:6px;cursor:pointer;color:#24324a;display:flex;gap:8px; align-items:center;font-size:13px; }
+    .sidebar ul li:hover{background:#f5f8ff}
+    .sidebar ul li .dot{width:8px;height:8px;border-radius:50%;background:#0b4aa9}
+
+    .toggle {
+      position:fixed;
+      left: calc(var(--sidebar-collapsed-w) - 12px);
+      top:50%;
+      transform:translateY(-50%);
+      width:36px;height:36px;border-radius:8px;background:#0b4aa9;color:#fff;display:flex;
+      align-items:center;justify-content:center;cursor:pointer;z-index:45;
+      transition:left .28s, transform .28s;
+      box-shadow:0 6px 18px rgba(11,74,169,0.2);
+    }
+    .sidebar:not(.collapsed) ~ .toggle { left: calc(var(--sidebar-w) - 12px); }
+    .toggle .arrow { transition:transform .28s; display:inline-block; font-size:18px; }
+    .sidebar:not(.collapsed) ~ .toggle .arrow { transform: rotate(180deg); }
+
+    .content {
+      margin-left: calc(var(--sidebar-collapsed-w) + 36px);
+      width: calc(100% - calc(var(--sidebar-collapsed-w) + 76px));
+      transition: margin-left .28s, width .28s;
+    }
+    .sidebar:not(.collapsed) ~ .content {
+      margin-left: calc(var(--sidebar-w) + 36px);
+      width: calc(100% - calc(var(--sidebar-w) + 76px));
+    }
+
+    .page-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:18px; gap:12px; }
+    .page-header h2 { font-size:18px; color:#0b4aa9; margin:0; }
+    .page-actions { display:flex; gap:10px; align-items:center; }
+
+    .grid {
+      display:grid;
+      grid-template-columns: 1fr 1fr;
+      gap:18px;
+    }
+
+    .card {
+      background:#fff;border-radius:8px;border:1px solid var(--card-border);box-shadow:var(--card-shadow);
+      overflow:hidden; display:flex;flex-direction:column;
+    }
+
+    .card .card-head{
+      background:#111; color:#fff; padding:10px 12px; font-weight:700; display:flex;align-items:center;justify-content:space-between;
+      border-top-left-radius:8px;border-top-right-radius:8px;
+    }
+    .card .card-body { padding:14px; color:#333; font-size:14px; min-height:160px; background:#fafafa; }
+
+    .thread-row { display:flex; gap:10px; align-items:flex-start; }
+    .thread-box { background:#fff;border-radius:6px;border:1px solid #e8e8e8;padding:8px;flex:1;min-height:40px; }
+
+    .video-wrap iframe { width:100%; height:220px; border:0; border-radius:6px; display:block; }
+
+    .right-vertical {
+      position:fixed; right:20px; top:140px; width:42px; height:120px;
+      background:#111;color:#fff;border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:800;z-index:50;
+    }
+
+    .help-stack { position:fixed; right:18px; bottom:22px; display:flex;flex-direction:column; gap:12px; z-index:50; }
+    .help-btn {
+      width:44px;height:44px;border-radius:50%;background:#0b4aa9;color:#fff;display:flex;align-items:center;justify-content:center;
+      box-shadow:0 8px 22px rgba(11,74,169,0.18);cursor:pointer;font-weight:700;
+    }
+
+    @media (max-width:900px){
+      .grid{grid-template-columns:1fr;}
+      .content{width:100%;margin-left:calc(var(--sidebar-collapsed-w)+28px)}
+      .sidebar:not(.collapsed) ~ .content{margin-left:calc(var(--sidebar-w)+28px)}
+    }
+  </style>
+</head>
+<body>
+  <div class="top-blue" id="topBlueText">Journey board expanded</div>
+
+  <div class="main-header">
+    <div class="logo">
+      <div class="mark">DT</div>
+      <div>
+        <div style="font-weight:800">DEEP <span style="color:#0b4aa9">THOUGHT</span></div>
+        <div style="font-size:11px;color:var(--muted)">Technical Project Management</div>
+      </div>
+    </div>
+
+    <div class="search-wrap">
+      <div class="search">
+        <svg width="16" height="16" viewBox="0 0 24 24" style="opacity:.6;margin-right:8px"><path fill="#606f85" d="M15.5,14H14.71l-0.43-0.43a6.5,6.5 0 10-1.21,1.21l0.43,0.43V15.5L20,21l1.5-1.5L15.5,14zM6.5,11A4.5,4.5 0 1111,15.5 4.505,4.505 0 016.5,11z"></path></svg>
+        <input type="text" placeholder="Search within journey board (e.g., Threadbuilder, 4SA, etc.)" />
+      </div>
+    </div>
+
+    <div class="header-icons">
+      <div class="icon-dot" title="notif"></div>
+      <div class="icon-dot"></div>
+      <div class="btn-small">Start</div>
+    </div>
+  </div>
+
+  <aside class="sidebar" id="sidebar">
+    <div class="mini" id="miniBadge">1</div>
+    <div class="title">Journey Board</div>
+
+    <div class="search-inline" style="margin-bottom:4px;">
+      <input placeholder="Quick find..." style="width:100%;padding:8px;border-radius:8px;border:1px solid #eef3ff;background:#f8fbff" />
+    </div>
+
+    <ul>
+      <li><div class="dot"></div><span>Explore the world of management</span></li>
+      <li><div class="dot"></div><span>Technical Project Management</span></li>
+      <li><div class="dot"></div><span>Threadbuilder</span></li>
+      <li><div class="dot"></div><span>Structure your problems</span></li>
+      <li><div class="dot"></div><span>4SA Method</span></li>
+    </ul>
+  </aside>
+
+  <div class="toggle" id="toggleBtn" title="Toggle journey board">
+    <span class="arrow">&#10095;</span>
+  </div>
+
+  <div class="content">
+    <div class="page-header">
+      <h2>Technical Project Management</h2>
+      <div class="page-actions">
+        <div style="font-size:13px;color:var(--muted)">Explore the world of management</div>
+        <div style="background:#fff;border-radius:6px;padding:6px 10px;border:1px solid #e9eefb;font-size:13px">Add note</div>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <div class="card-head">Technical Project Management</div>
+        <div class="card-body">
+          <div style="font-size:13px;color:var(--muted);margin-bottom:8px">Description: Story of Alignment Scope to Agility</div>
+          <div class="video-wrap">
+            <iframe src="https://www.youtube.com/embed/dQw4w9WgXcQ" allowfullscreen></iframe>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">Threadbuilder</div>
+        <div class="card-body">
+          <div style="margin-bottom:10px;color:var(--muted)">Description: Draft threads and encourage reasoning</div>
+          <div class="thread-row">
+            <div class="thread-box">
+              <div style="font-weight:700;margin-bottom:6px">Thread A</div>
+              <input placeholder="Title" style="width:100%;padding:8px;border-radius:6px;border:1px solid #e6e6e6;margin-bottom:8px" />
+              <textarea placeholder="Write your first note..." style="width:100%;min-height:70px;padding:8px;border-radius:6px;border:1px solid #e6e6e6"></textarea>
+            </div>
+
+            <div style="width:110px;display:flex;flex-direction:column;gap:8px;align-items:center">
+              <div style="background:#fafafa;border-radius:6px;padding:8px;border:1px solid #e6e6e6;font-size:13px">+ Add</div>
+              <div style="font-size:12px;color:var(--muted)">Likes</div>
+              <div style="font-size:12px;color:var(--muted)">Share</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">Structure Your Problems</div>
+        <div class="card-body">
+          <div style="font-size:13px;color:var(--muted);margin-bottom:10px">Description: Write a 400-600 word article; publish as thread.</div>
+          <div style="margin-bottom:8px"><strong>Title</strong></div>
+          <input placeholder="Give it a title" style="width:100%;padding:10px;border-radius:6px;border:1px solid #e6e6e6;margin-bottom:10px" />
+          <div style="font-size:13px;color:var(--muted);margin-bottom:6px"><strong>Content</strong></div>
+          <textarea placeholder="Start writing..." style="width:100%;min-height:80px;padding:10px;border-radius:6px;border:1px solid #e6e6e6"></textarea>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">4SA Method</div>
+        <div class="card-body">
+          <div style="font-size:13px;color:var(--muted);margin-bottom:8px">Description: Steps to bring an idea into practice</div>
+          <ol style="padding-left:18px;color:#333">
+            <li><strong>Assess</strong> — Identify the need</li>
+            <li><strong>Strategize</strong> — Plan approach</li>
+            <li><strong>Act</strong> — Implement step</li>
+            <li><strong>Assess again</strong> — Review outcomes</li>
+          </ol>
+          <div style="margin-top:10px;color:var(--muted);font-size:13px">Example: How would you implement this strategy for your project?</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="right-vertical" title="Close">X</div>
+
+  <div class="help-stack">
+    <div class="help-btn" title="Help">?</div>
+    <div class="help-btn" title="Chat">💬</div>
+    <div class="help-btn" title="Support">⏣</div>
+  </div>
+
+  <script>
+    const sidebar = document.getElementById('sidebar');
+    const toggleBtn = document.getElementById('toggleBtn');
+    const topBlueText = document.getElementById('topBlueText');
+    let collapsed = false;
+
+    function setState() {
+      if (collapsed) {
+        sidebar.classList.add('collapsed');
+        topBlueText.textContent = 'Journey board collapsed';
+      } else {
+        sidebar.classList.remove('collapsed');
+        topBlueText.textContent = 'Journey board expanded';
+      }
+      toggleBtn.title = collapsed ? 'Expand journey board' : 'Collapse journey board';
+    }
+
+    const toggleEl = document.querySelector('.toggle');
+    toggleEl.addEventListener('click', () => {
+      collapsed = !collapsed;
+      setState();
+    });
+
+    setState();
+  </script>
+</body>
+</html>
